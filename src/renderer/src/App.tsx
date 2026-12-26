@@ -41,6 +41,7 @@ import {
   WinessConfig
 } from './types'
 import { SetupWizard } from './components/SetupWizard'
+import { UserIdentityStep } from './components/UserIdentityStep'
 import type { PrivacyCategoryId } from '../../shared/privacy'
 import { Header, HeaderChatContext } from './components/Header'
 import { ChatWindow } from './components/ChatWindow'
@@ -220,6 +221,7 @@ export const App: React.FC = () => {
   const [projects, setProjects] = useState<Project[]>([])
   const [sessions, setSessions] = useState<ChatSession[]>([])
   const [userHomeDir, setUserHomeDir] = useState<string>('')
+  const [suggestedUserName, setSuggestedUserName] = useState<string>('')
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false)
   const [settingsSection, setSettingsSection] = useState<SettingsSectionId>('general')
   const [shortcutsSheetOpen, setShortcutsSheetOpen] = useState<boolean>(false)
@@ -331,6 +333,9 @@ export const App: React.FC = () => {
   })
 
   const activeProject = projects.find((p) => p.id === config?.activeProjectId) || null
+
+  // Quem já tinha o app configurado vê a tela de nome uma única vez.
+  const needsUserName = config !== null && config.userDisplayName === undefined
 
   const defaultWorkspace: ProjectWorkspaceState = {
     panelOpen: true,
@@ -996,6 +1001,7 @@ export const App: React.FC = () => {
         agentsRef.current = status.agents
         setAgents(status.agents)
         setAppVersion(status.appVersion || '')
+        setSuggestedUserName(status.suggestedUserName || '')
 
         if (!status.isConfigured || !status.config) {
           setShowWizard(true)
@@ -1417,10 +1423,20 @@ export const App: React.FC = () => {
     }
   }, [activeSection, projectsView, config?.activeProjectId])
 
-  const handleCompleteWizard = async (selectedIds: AgentId[]): Promise<void> => {
+  const handleSaveUserName = async (name: string): Promise<void> => {
+    const updated = await window.winessAPI.setUserDisplayName(name)
+    configRef.current = updated
+    setConfig(updated)
+  }
+
+  const handleCompleteWizard = async (
+    selectedIds: AgentId[],
+    userName: string
+  ): Promise<void> => {
     const result = await window.winessAPI.completeSetup({
       selectedAgentIds: selectedIds,
-      workingDirectory: config?.workingDirectory
+      workingDirectory: config?.workingDirectory,
+      userDisplayName: userName
     })
     setConfig(result.config)
     agentsRef.current = result.agents
@@ -1717,6 +1733,7 @@ export const App: React.FC = () => {
       enabled:
         !loading &&
         !showWizard &&
+        !needsUserName &&
         !settingsOpen &&
         Boolean(activeProject) &&
         activeSection === 'projects' &&
@@ -1733,7 +1750,7 @@ export const App: React.FC = () => {
       handleCreateSession()
     },
     {
-      enabled: !loading && !showWizard,
+      enabled: !loading && !showWizard && !needsUserName,
       settingsOverride: shortcutsSettings,
       isRecordingOverride: isRecordingShortcut
     }
@@ -1748,7 +1765,7 @@ export const App: React.FC = () => {
       setSettingsOpen(true)
     },
     {
-      enabled: !loading && !showWizard,
+      enabled: !loading && !showWizard && !needsUserName,
       settingsOverride: shortcutsSettings,
       isRecordingOverride: isRecordingShortcut
     }
@@ -1761,7 +1778,7 @@ export const App: React.FC = () => {
       setShortcutsSheetOpen((prev) => !prev)
     },
     {
-      enabled: !loading && !showWizard,
+      enabled: !loading && !showWizard && !needsUserName,
       settingsOverride: shortcutsSettings,
       isRecordingOverride: isRecordingShortcut
     }
@@ -1790,7 +1807,7 @@ export const App: React.FC = () => {
       handleToggleSidebarCollapse()
     },
     {
-      enabled: !loading && !showWizard,
+      enabled: !loading && !showWizard && !needsUserName,
       settingsOverride: shortcutsSettings,
       isRecordingOverride: isRecordingShortcut
     }
@@ -3084,6 +3101,9 @@ export const App: React.FC = () => {
     return (
       <SetupWizard
         initialAgents={agents}
+        initialStep={isReconfiguring ? 'agents' : 'identity'}
+        initialUserName={config?.userDisplayName ?? suggestedUserName}
+        suggestedUserName={suggestedUserName}
         onComplete={handleCompleteWizard}
         isReconfiguring={isReconfiguring}
         onCancelReconfigure={
@@ -3094,6 +3114,17 @@ export const App: React.FC = () => {
               }
             : undefined
         }
+      />
+    )
+  }
+
+  if (needsUserName) {
+    return (
+      <UserIdentityStep
+        initialName={suggestedUserName}
+        suggestedName={suggestedUserName}
+        onSubmit={handleSaveUserName}
+        onSkip={() => handleSaveUserName('')}
       />
     )
   }

@@ -435,6 +435,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
         onSelectFilesFilter={onSelectFilesFilter}
         expiredPluginsCount={plugins.filter((p) => p.status === 'expired').length}
         appVersion={appVersion}
+        userDisplayName={config?.userDisplayName}
         shortcutsSettings={shortcutsSettings}
       />
 

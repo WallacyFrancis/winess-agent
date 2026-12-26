@@ -12,6 +12,8 @@ import { ChatSession, LibraryFileItem, Project, ShortcutsSettings, SidebarSectio
 import { ProjectQuickSwitcher } from './ProjectQuickSwitcher'
 import { ChatListItem } from './ChatListItem'
 import { WinessLogo } from './WinessLogo'
+import { UserAvatar } from './UserAvatar'
+import { resolveUserDisplay } from '../../../shared/userProfile'
 import { sortProjects } from '../utils/projects'
 import {
   FilesSidebarFilter,
@@ -104,6 +106,7 @@ interface SidebarProps {
   onSelectFilesFilter?: (filter: FilesSidebarFilter) => void
   expiredPluginsCount?: number
   appVersion?: string
+  userDisplayName?: string
   shortcutsSettings?: ShortcutsSettings
 }
 
@@ -153,8 +156,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelectFilesFilter,
   expiredPluginsCount = 0,
   appVersion = '',
+  userDisplayName,
   shortcutsSettings
 }) => {
+  const { label: userLabel, initial: userInitial } = resolveUserDisplay(userDisplayName)
+
   const [internalIsCollapsed] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true'
@@ -398,12 +404,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* Footer avatar */}
         <div className="mt-auto pt-3 border-t border-[var(--line)] w-full flex justify-center">
-          <span
-            title={appVersion ? `Usuário · v${appVersion}` : 'Usuário'}
-            className="w-[22px] h-[22px] rounded-full bg-gradient-to-br from-[#6366f1] to-[#8b5cf6] text-white text-[10.5px] grid place-items-center font-semibold"
-          >
-            U
-          </span>
+          <UserAvatar
+            initial={userInitial}
+            title={appVersion ? `${userLabel} · v${appVersion}` : userLabel}
+          />
         </div>
       </aside>
     )
@@ -854,12 +858,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Sidebar Footer */}
       <div className="mt-auto flex items-center gap-[9px] px-[10px] pt-[12px] pb-[2px] text-[var(--muted)] border-t border-[var(--line)] shrink-0">
-        <span className="w-[22px] h-[22px] rounded-full bg-gradient-to-br from-[#6366f1] to-[#8b5cf6] text-white text-[10.5px] grid place-items-center font-semibold shrink-0">
-          U
+        <UserAvatar initial={userInitial} />
+        <span className="min-w-0 truncate" title={userLabel}>
+          {userLabel}
         </span>
-        <span className="truncate">Usuário</span>
         {appVersion && (
-          <span className="ml-auto text-[11px] text-[var(--faint)]">v{appVersion}</span>
+          <span className="ml-auto shrink-0 text-[11px] text-[var(--faint)]">v{appVersion}</span>
         )}
       </div>
     </aside>

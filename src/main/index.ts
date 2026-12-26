@@ -62,6 +62,8 @@ import {
   getInitialWindowAppearance
 } from './system/appearance'
 import { applyAutostart } from './system/autostart'
+import { detectUserDisplayName } from './system/userName'
+import { validateUserDisplayName } from '../shared/userProfile'
 import { getTrayIcon, resolveWindowIconPath, trayManager } from './system/tray'
 import { notificationService } from './notifications'
 import { shortcutManager } from './system/shortcut'
@@ -379,8 +381,14 @@ function registerIpcHandlers(): void {
         configPath: CONFIG_PATH,
         memoryPath: MEMORY_PATH
       },
-      appVersion: app.getVersion()
+      appVersion: app.getVersion(),
+      suggestedUserName: detectUserDisplayName()
     }
+  })
+
+  ipcMain.handle('winess:set-user-display-name', async (event, name: string) => {
+    assertAuthorizedMainFrame(event)
+    return storageManager.updateUserDisplayName(name)
   })
 
   ipcMain.handle('winess:settings-get', async () => {
@@ -587,12 +595,25 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle(
     'winess:complete-setup',
-    async (_event, payload: { selectedAgentIds: AgentId[]; workingDirectory?: string }) => {
+    async (
+      _event,
+      payload: {
+        selectedAgentIds: AgentId[]
+        workingDirectory?: string
+        userDisplayName?: string
+      }
+    ) => {
+      // Valida antes da varredura para falhar cedo.
+      const userDisplayName =
+        payload.userDisplayName === undefined
+          ? undefined
+          : validateUserDisplayName(payload.userDisplayName)
       const scanned = await scanLocalAgents(payload.selectedAgentIds)
       const config = storageManager.initializeSetup(
         payload.selectedAgentIds,
         scanned,
-        payload.workingDirectory
+        payload.workingDirectory,
+        userDisplayName
       )
       const general = storageManager.getGeneralSettings()
       try {

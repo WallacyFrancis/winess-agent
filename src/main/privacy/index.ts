@@ -292,6 +292,12 @@ export class PrivacyService {
         config = rawConfig
       }
     }
+    // O nome do usuário não sai no diagnóstico, nem quando a migração falha.
+    if (config && typeof config === 'object' && config !== UNREADABLE) {
+      const withoutUserName = { ...(config as Record<string, unknown>) }
+      delete withoutUserName.userDisplayName
+      config = withoutUserName
+    }
 
     const library = this.readList('library.json', 'items')
     const usage = this.getStorageUsage()

@@ -300,6 +300,8 @@ export interface WinessConfig {
   workingDirectory: string
   activeProjectId?: string
   editorCommand?: string
+  /** Ausente: nunca perguntado. String vazia: perguntado e deixado em branco. */
+  userDisplayName?: string
   general?: GeneralSettings
   appearance?: AppearanceSettings
   permissions?: PermissionsSettings

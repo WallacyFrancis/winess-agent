@@ -51,6 +51,7 @@ import {
   ValidateGeneralSettingsPatchOptions,
   validateModelsSettingsPatch
 } from '../../shared/settings'
+import { normalizeUserDisplayName, validateUserDisplayName } from '../../shared/userProfile'
 
 export {
   normalizeAppearanceSettings,
@@ -180,8 +181,22 @@ export class StorageManager {
         hasShortcutsField &&
         normalizedShortcuts !== undefined &&
         !areShortcutsSettingsEqual(migrated.config.shortcuts, normalizedShortcuts)
+      // Sem o campo, nada muda; um valor que não é texto é removido para perguntar de novo.
+      const rawUserName: unknown = migrated.config.userDisplayName
+      let userNameChanged = false
+      if (rawUserName !== undefined) {
+        if (typeof rawUserName !== 'string') {
+          delete migrated.config.userDisplayName
+          userNameChanged = true
+        } else {
+          const normalizedUserName = normalizeUserDisplayName(rawUserName)
+          userNameChanged = normalizedUserName !== rawUserName
+          migrated.config.userDisplayName = normalizedUserName
+        }
+      }
       if (
         migrated.changed ||
+        userNameChanged ||
         generalChanged ||
         appearanceChanged ||
         permissionsChanged ||
@@ -511,10 +526,22 @@ export class StorageManager {
     return updated
   }
 
+  updateUserDisplayName(raw: unknown): WinessConfig {
+    const userDisplayName = validateUserDisplayName(raw)
+    const config = this.getConfig()
+    if (!config) {
+      throw new Error(
+        'Configuração do Winess não encontrada. Conclua a configuração inicial primeiro.'
+      )
+    }
+    return this.saveConfig({ ...config, userDisplayName })
+  }
+
   initializeSetup(
     selectedAgentIds: AgentId[],
     scannedAgents: AgentInfo[],
-    workingDirectory?: string
+    workingDirectory?: string,
+    userDisplayName?: string
   ): WinessConfig {
     this.ensureDir()
 
@@ -578,6 +605,14 @@ export class StorageManager {
 
     if (Object.keys(existingModels.hiddenModels).length > 0) {
       config.hiddenModels = existingModels.hiddenModels
+    }
+
+    const nextUserName =
+      userDisplayName !== undefined
+        ? validateUserDisplayName(userDisplayName)
+        : existing?.userDisplayName
+    if (nextUserName !== undefined) {
+      config.userDisplayName = nextUserName
     }
 
     this.saveConfig(config)

@@ -2,7 +2,7 @@
   "name": "winess-agent",
   "productName": "Winess Agent",
   "desktopName": "winess-agent.desktop",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Winess Agent - Desktop Multi-Agent Development Harness & Local AI CLI Meta-Orchestrator",
   "main": "./out/main/index.js",
   "author": "Wallacy Francis",

@@ -119,11 +119,14 @@ export interface WinessBridgeAPI {
     agents: AgentInfo[]
     paths: { configPath: string; memoryPath: string }
     appVersion: string
+    suggestedUserName: string
   }>
+  setUserDisplayName: (name: string) => Promise<WinessConfig>
   scanAgents: () => Promise<AgentInfo[]>
   completeSetup: (payload: {
     selectedAgentIds: AgentId[]
     workingDirectory?: string
+    userDisplayName?: string
   }) => Promise<{
     config: WinessConfig
     agents: AgentInfo[]

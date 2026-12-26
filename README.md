@@ -10,6 +10,7 @@ Cross-platform desktop application built with **Electron**, **React**, **TypeScr
 - Automatically checks for `~/.winess/config.json` on startup.
 - Runs a background scanner in the main process (`src/main/scanner/index.ts`) inspecting `$PATH` and standard directories (`~/.local/bin`, `~/.nvm/versions/node/*/bin`, `/snap/bin`, `/usr/local/bin`) for known AI CLIs (`claude`, `cursor-agent`/`cursor`, `gemini`, `codex`, `agy`/`antigravity`, `kimika`).
 - Performs a silent health check (`--version` with a `3500ms` timeout) on each discovered binary.
+- First asks what to call you, suggesting the OS user name (editable; blank shows "Usuário"). The name is saved as `userDisplayName` in `~/.winess/config.json`, shown in the sidebar, and left out of the diagnostic export. Existing installs see this screen once.
 - Visual selection interface showing availability status (`Available` / `Not Found`), a default-checked `[x] Select All (Recommended)` master toggle, and automatic initialization of `~/.winess/config.json` and `~/.winess/MEMORY.md`.
 
 ### Stage B — Long-Term Memory (`~/.winess/MEMORY.md`)

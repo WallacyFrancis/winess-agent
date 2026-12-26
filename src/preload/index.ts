@@ -118,11 +118,14 @@ export interface WinessBridgeAPI {
     agents: AgentInfo[]
     paths: { configPath: string; memoryPath: string }
     appVersion: string
+    suggestedUserName: string
   }>
+  setUserDisplayName: (name: string) => Promise<WinessConfig>
   scanAgents: () => Promise<AgentInfo[]>
   completeSetup: (payload: {
     selectedAgentIds: AgentId[]
     workingDirectory?: string
+    userDisplayName?: string
   }) => Promise<{
     config: WinessConfig
     agents: AgentInfo[]
@@ -399,6 +402,7 @@ export interface WinessPluginsAPI {
 
 const winessAPI: WinessBridgeAPI = {
   checkSetup: () => ipcRenderer.invoke('winess:check-setup'),
+  setUserDisplayName: (name) => ipcRenderer.invoke('winess:set-user-display-name', name),
   scanAgents: () => ipcRenderer.invoke('winess:scan-agents'),
   completeSetup: (payload) => ipcRenderer.invoke('winess:complete-setup', payload),
   updateRouting: (payload) => ipcRenderer.invoke('winess:update-routing', payload),

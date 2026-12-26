@@ -8,24 +8,36 @@ import {
   ShieldCheck,
   ArrowRight,
   CheckSquare,
-  Square
+  Square,
+  ArrowLeft
 } from 'lucide-react'
 import { AgentId, AgentInfo } from '../types'
+import { UserIdentityStep } from './UserIdentityStep'
 import { WinessOriginalIcon } from './WinessLogo'
+
+type SetupStep = 'identity' | 'agents'
 
 interface SetupWizardProps {
   initialAgents: AgentInfo[]
-  onComplete: (selectedIds: AgentId[]) => Promise<void>
+  initialStep?: SetupStep
+  initialUserName: string
+  suggestedUserName: string
+  onComplete: (selectedIds: AgentId[], userName: string) => Promise<void>
   isReconfiguring?: boolean
   onCancelReconfigure?: () => void
 }
 
 export const SetupWizard: React.FC<SetupWizardProps> = ({
   initialAgents,
+  initialStep = 'identity',
+  initialUserName,
+  suggestedUserName,
   onComplete,
   isReconfiguring = false,
   onCancelReconfigure
 }) => {
+  const [step, setStep] = useState<SetupStep>(initialStep)
+  const [userName, setUserName] = useState<string>(initialUserName)
   const [agents, setAgents] = useState<AgentInfo[]>(initialAgents)
   const [selectedIds, setSelectedIds] = useState<AgentId[]>([])
   const [isScanning, setIsScanning] = useState<boolean>(initialAgents.length === 0)
@@ -79,10 +91,25 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
     if (selectedIds.length === 0) return
     setIsSaving(true)
     try {
-      await onComplete(selectedIds)
+      await onComplete(selectedIds, userName)
     } finally {
       setIsSaving(false)
     }
+  }
+
+  // O nome fica só no estado até concluir: salvar antes criaria o config.json.
+  if (step === 'identity') {
+    return (
+      <UserIdentityStep
+        initialName={userName}
+        suggestedName={suggestedUserName}
+        stepLabel={isReconfiguring ? undefined : 'Etapa 1 de 2'}
+        onSubmit={(name) => {
+          setUserName(name)
+          setStep('agents')
+        }}
+      />
+    )
   }
 
   return (
@@ -91,6 +118,9 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
         {/* Top Banner */}
         <div className="px-6 py-5 border-b border-[var(--line)] flex flex-col items-center text-center relative">
           <WinessOriginalIcon size={64} className="w-16 h-16 mb-3 shrink-0" />
+          {!isReconfiguring && (
+            <span className="text-[11px] text-[var(--faint)] mb-1">Etapa 2 de 2</span>
+          )}
           <h1 className="text-[16px] font-semibold tracking-tight text-[var(--text)]">
             Winess Agent — Configuração de Agentes Locais
           </h1>
@@ -212,6 +242,15 @@ export const SetupWizard: React.FC<SetupWizardProps> = ({
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setStep('identity')}
+              disabled={isSaving}
+              className="flex items-center gap-2 px-3.5 py-2 rounded-[8px] bg-[var(--raise)] hover:bg-[var(--sel)] border border-[var(--line)] text-[var(--text)] text-xs font-medium transition-colors disabled:opacity-40"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Voltar</span>
+            </button>
             {isReconfiguring && onCancelReconfigure && (
               <button
                 type="button"

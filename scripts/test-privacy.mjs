@@ -390,7 +390,7 @@ w('secrets.bin', 'SUPERSECRET123')
 w('machine.json', JSON.stringify({ id: 'MACHINE-MARKER' }))
 w('run/x.sock', 'RUN-MARKER')
 w('plugins.json', JSON.stringify({ version: 1, plugins: [{ id: 'p1', name: 'P', enabled: true, envNames: ['API_KEY'], envValues: { API_KEY } }] }))
-w('config.json', JSON.stringify({ version: 1, apiToken: 'tok-config-999', note: 'usa SUPERSECRET123', header: 'Authorization: Bearer abcdefgh12345', workingDirectory: path.join(HOME, 'proj') }))
+w('config.json', JSON.stringify({ version: 1, userDisplayName: 'Alex', apiToken: 'tok-config-999',note: 'usa SUPERSECRET123', header: 'Authorization: Bearer abcdefgh12345', workingDirectory: path.join(HOME, 'proj') }))
 w('projects.json', JSON.stringify([{ id: 'p', name: 'Proj', path: path.join(HOME, 'proj') }]))
 w('sessions.json', JSON.stringify([{ id: 's1', title: 'conversa-um', messages: [{ content: 'chave SUPERSECRET123' }] }]))
 
@@ -401,6 +401,7 @@ for (const forbidden of ['SUPERSECRET123', API_KEY, 'tok-config-999', 'abcdefgh1
   assert.ok(!text.includes(forbidden), 'vazou: ' + forbidden)
 }
 assert.ok(text.includes('••••'))
+assert.ok(!text.includes('userDisplayName') && !text.includes('Alex'), 'nome do usuário exportado')
 assert.ok(!('machine' in report) && !('run' in report) && !('sessions' in report))
 assert.equal(report.format, 'winess-diagnostic')
 assert.deepEqual((report.plugins as any)[0].env, { API_KEY: '••••' })
