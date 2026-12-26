@@ -53,6 +53,7 @@ import { FilesSidebarFilter } from './files/fileUtils'
 import { PendingAttachment } from './shared/AttachmentComposerBar'
 import { RightPanel } from './workspace/RightPanel'
 import { ToastVariant } from './Toast'
+import type { PendingUpdate } from './updates/updateNoticeUtils'
 import { resolveFallbackAgentId } from '../../../shared/agents'
 import type { PrivacyCategoryId } from '../../../shared/privacy'
 
@@ -212,9 +213,13 @@ interface ChatWindowProps {
   onPrivacyDataCleared: (categories: PrivacyCategoryId[]) => void | Promise<void>
   appVersion: string
   homeDir: string
+  pendingUpdate: PendingUpdate | null
+  onOpenAbout: () => void
 }
 
 export const ChatWindow: React.FC<ChatWindowProps> = ({
+  pendingUpdate,
+  onOpenAbout,
   sessions,
   activeSessionId,
   activeSection,
@@ -435,6 +440,8 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
         onSelectFilesFilter={onSelectFilesFilter}
         expiredPluginsCount={plugins.filter((p) => p.status === 'expired').length}
         appVersion={appVersion}
+        pendingUpdate={pendingUpdate}
+        onOpenAbout={onOpenAbout}
         userDisplayName={config?.userDisplayName}
         shortcutsSettings={shortcutsSettings}
       />
@@ -456,6 +463,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
           prefersDark={prefersDark}
           homeDir={homeDir}
           appVersion={appVersion}
+          pendingUpdate={pendingUpdate}
           saveState={settingsSaveState}
           lastSavedAt={lastSettingsSavedAt}
           onUpdateGeneralSettings={onUpdateGeneralSettings}

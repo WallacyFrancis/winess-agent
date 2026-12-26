@@ -348,3 +348,229 @@ main().catch((err) => {
 `
   )
 })
+
+function runScenario(prefix, body) {
+  const { tmpRoot, tmpHome } = setup(prefix)
+  try {
+    runTsDriver(
+      tmpRoot,
+      tmpHome,
+      `${driverPrelude(tmpRoot)}
+class FakeTimers {
+  private nextId = 0
+  timeouts = new Map<number, { fn: () => void; ms: number }>()
+  intervals = new Map<number, { fn: () => void; ms: number }>()
+  unrefCalls = 0
+  private handle(id: number) {
+    return { id, unref: () => { this.unrefCalls += 1 } }
+  }
+  setTimeout = (fn: () => void, ms: number) => {
+    this.timeouts.set(++this.nextId, { fn, ms })
+    return this.handle(this.nextId)
+  }
+  setInterval = (fn: () => void, ms: number) => {
+    this.intervals.set(++this.nextId, { fn, ms })
+    return this.handle(this.nextId)
+  }
+  clearTimeout = (handle: unknown) => { this.timeouts.delete((handle as { id: number }).id) }
+  clearInterval = (handle: unknown) => { this.intervals.delete((handle as { id: number }).id) }
+}
+
+function createService(overrides: Partial<ConstructorParameters<typeof UpdaterService>[0]> = {}) {
+  const fake = new FakeAutoUpdater()
+  const timers = new FakeTimers()
+  const events: UpdaterState[] = []
+  const service = new UpdaterService({
+    isPackaged: true,
+    appVersion: '0.1.0',
+    platform: 'win32',
+    env: {},
+    autoUpdater: fake,
+    openExternal: async () => {},
+    markQuitting: () => {},
+    onStateChange: (s) => events.push(s),
+    timers,
+    ...overrides
+  })
+  return { fake, timers, events, service }
+}
+
+// Simula o electron-updater: emite o evento e resolve a promise da checagem.
+const announce = (fake: FakeAutoUpdater) => async () => {
+  fake.emit('checking-for-update')
+  fake.emit('update-available', { version: '0.2.0' })
+  return {}
+}
+const failCheck = (fake: FakeAutoUpdater) => async () => {
+  fake.emit('checking-for-update')
+  const err = new Error('net::ERR_INTERNET_DISCONNECTED')
+  fake.emit('error', err)
+  throw err
+}
+const flush = () => new Promise((resolve) => setImmediate(resolve))
+
+async function main() {
+${body}
+}
+main().catch((err) => {
+  console.error(err)
+  process.exit(1)
+})
+`
+    )
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true })
+  }
+}
+
+test('start agenda 5 s e 6 h sem duplicar, e dispose limpa tudo', () => {
+  runScenario(
+    'schedule',
+    `
+  const { fake, timers, service } = createService()
+  service.start()
+  service.start()
+  assert.deepEqual([...timers.timeouts.values()].map((t) => t.ms), [5000])
+  assert.deepEqual([...timers.intervals.values()].map((t) => t.ms), [6 * 60 * 60 * 1000])
+  assert.equal(timers.unrefCalls, 2)
+
+  const [startup] = [...timers.timeouts.values()]
+  const [interval] = [...timers.intervals.values()]
+  startup.fn()
+  await flush()
+  interval.fn()
+  await flush()
+  assert.equal(fake.checkCalls, 2)
+
+  service.dispose()
+  service.dispose()
+  assert.equal(timers.timeouts.size, 0)
+  assert.equal(timers.intervals.size, 0)
+  interval.fn()
+  await service.check({ silent: true })
+  service.start()
+  assert.equal(fake.checkCalls, 2)
+  assert.equal(timers.intervals.size, 0)
+
+  const dev = createService({ isPackaged: false })
+  dev.service.start()
+  assert.equal(dev.timers.timeouts.size, 0)
+  assert.equal(dev.timers.intervals.size, 0)
+`
+  )
+})
+
+test('falha silenciosa preserva o estado anterior; falha manual publica erro', () => {
+  runScenario(
+    'silent-failure',
+    `
+  const { fake, events, service } = createService()
+  fake.checkImpl = announce(fake)
+  await service.check({ silent: true })
+  assert.deepEqual(events.map((e) => e.status), ['available'])
+
+  fake.checkImpl = failCheck(fake)
+  const silent = await service.check({ silent: true })
+  assert.equal(silent.ok, false)
+  assert.equal(service.getState().status, 'available')
+  assert.equal(events.length, 1)
+
+  const manual = await service.check()
+  assert.equal(manual.ok, false)
+  assert.equal(service.getState().status, 'error')
+`
+  )
+})
+
+test('ready e downloading não são rebaixados, nem por evento atrasado', () => {
+  runScenario(
+    'no-downgrade',
+    `
+  const { fake, service } = createService()
+  fake.checkImpl = announce(fake)
+  await service.check()
+
+  let finishDownload = () => {}
+  fake.downloadImpl = () => new Promise<void>((resolve) => { finishDownload = () => resolve() })
+  const download = service.download()
+
+  for (const silent of [true, false]) {
+    assert.equal((await service.check({ silent })).ok, true)
+  }
+  assert.equal(fake.checkCalls, 1)
+  fake.emit('checking-for-update')
+  fake.emit('update-available', { version: '0.3.0' })
+  fake.emit('update-not-available', { version: '0.1.0' })
+  assert.equal(service.getState().status, 'downloading')
+
+  fake.emit('update-downloaded', { version: '0.2.0' })
+  finishDownload()
+  await download
+
+  for (const silent of [true, false]) {
+    await service.check({ silent })
+  }
+  assert.equal(fake.checkCalls, 1)
+  fake.emit('update-available', { version: '0.3.0' })
+  fake.emit('update-not-available', { version: '0.1.0' })
+  assert.equal(service.getState().status, 'ready')
+  assert.equal(service.getState().latestVersion, '0.2.0')
+`
+  )
+})
+
+test('checagem manual durante a silenciosa torna o resultado visível', () => {
+  runScenario(
+    'silent-then-manual',
+    `
+  const { fake, service } = createService()
+  let rejectCheck = (_err: Error) => {}
+  const shared = new Promise<unknown>((_resolve, reject) => { rejectCheck = reject })
+  fake.checkImpl = () => shared
+
+  const silent = service.check({ silent: true })
+  assert.equal(service.getState().status, 'idle')
+  const manual = service.check()
+  assert.equal(service.getState().status, 'checking')
+
+  const err = new Error('net::ERR_TIMED_OUT')
+  fake.emit('error', err)
+  rejectCheck(err)
+  await Promise.all([silent, manual])
+  assert.equal(service.getState().status, 'error')
+  assert.equal(service.getState().error, 'net::ERR_TIMED_OUT')
+`
+  )
+})
+
+test('retorno null não trava em checking', () => {
+  runScenario(
+    'inactive',
+    `
+  const { fake, events, service } = createService()
+  fake.checkImpl = async () => null
+
+  assert.equal((await service.check({ silent: true })).ok, true)
+  assert.equal(service.getState().status, 'idle')
+  assert.equal(events.length, 0)
+
+  const manual = await service.check()
+  assert.equal(manual.ok, false)
+  assert.equal(service.getState().status, 'error')
+  assert.equal(service.getState().error, 'Atualização automática indisponível nesta instalação.')
+`
+  )
+})
+
+test('instalação .deb chega a available com manualOnly', () => {
+  runScenario(
+    'deb',
+    `
+  const { fake, service } = createService({ platform: 'linux', env: {} })
+  fake.checkImpl = announce(fake)
+  await service.check({ silent: true })
+  assert.equal(service.getState().status, 'available')
+  assert.equal(service.getState().manualOnly, true)
+`
+  )
+})

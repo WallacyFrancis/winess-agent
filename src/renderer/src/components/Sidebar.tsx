@@ -25,6 +25,7 @@ import {
   formatAcceleratorTokens,
   resolveEffectiveAccelerator
 } from './shortcuts/shortcutsUtils'
+import { getUpdateBadge, PendingUpdate } from './updates/updateNoticeUtils'
 
 const SIDEBAR_COLLAPSED_KEY = 'winess:sidebar-collapsed'
 const SIDEBAR_OPEN_SECTION_KEY = 'winess:sidebar-open-section'
@@ -106,6 +107,8 @@ interface SidebarProps {
   onSelectFilesFilter?: (filter: FilesSidebarFilter) => void
   expiredPluginsCount?: number
   appVersion?: string
+  pendingUpdate?: PendingUpdate | null
+  onOpenAbout?: () => void
   userDisplayName?: string
   shortcutsSettings?: ShortcutsSettings
 }
@@ -156,10 +159,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelectFilesFilter,
   expiredPluginsCount = 0,
   appVersion = '',
+  pendingUpdate,
+  onOpenAbout,
   userDisplayName,
   shortcutsSettings
 }) => {
   const { label: userLabel, initial: userInitial } = resolveUserDisplay(userDisplayName)
+  const updateBadge = pendingUpdate ? getUpdateBadge(pendingUpdate) : null
 
   const [internalIsCollapsed] = useState<boolean>(() => {
     try {
@@ -862,9 +868,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <span className="min-w-0 truncate" title={userLabel}>
           {userLabel}
         </span>
-        {appVersion && (
-          <span className="ml-auto shrink-0 text-[11px] text-[var(--faint)]">v{appVersion}</span>
-        )}
+        {appVersion &&
+          (updateBadge ? (
+            <button
+              type="button"
+              onClick={onOpenAbout}
+              title={`Ver ${updateBadge.label}`}
+              aria-label={`v${appVersion}, ${updateBadge.label}. Abrir Sobre`}
+              className="ml-auto shrink-0 inline-flex items-center gap-[5px] px-[5px] py-[2px] rounded-[5px] text-[11px] text-[var(--faint)] hover:text-[var(--text)] hover:bg-[var(--hover)] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
+            >
+              v{appVersion}
+              <span
+                aria-hidden="true"
+                className={`w-[6px] h-[6px] rounded-full ${updateBadge.dotClass}`}
+              />
+            </button>
+          ) : (
+            <span className="ml-auto shrink-0 text-[11px] text-[var(--faint)]">v{appVersion}</span>
+          ))}
       </div>
     </aside>
   )

@@ -15,11 +15,13 @@ import {
 } from 'lucide-react'
 import { SettingsSectionId } from '../../types'
 import { filterSettingsNav } from './settingsUtils'
+import { getUpdateBadge, PendingUpdate } from '../updates/updateNoticeUtils'
 
 interface SettingsNavProps {
   activeSection: SettingsSectionId
   onSelectSection: (section: SettingsSectionId) => void
   appVersion: string
+  pendingUpdate?: PendingUpdate | null
 }
 
 const SECTION_ICONS: Record<SettingsSectionId, LucideIcon> = {
@@ -38,9 +40,11 @@ const SECTION_ICONS: Record<SettingsSectionId, LucideIcon> = {
 export const SettingsNav: React.FC<SettingsNavProps> = ({
   activeSection,
   onSelectSection,
-  appVersion
+  appVersion,
+  pendingUpdate
 }) => {
   const [query, setQuery] = useState('')
+  const updateBadge = pendingUpdate ? getUpdateBadge(pendingUpdate) : null
 
   const filteredGroups = useMemo(() => filterSettingsNav(query), [query])
 
@@ -95,6 +99,14 @@ export const SettingsNav: React.FC<SettingsNavProps> = ({
                     >
                       <Icon strokeWidth={1.6} className="w-[15px] h-[15px] shrink-0" />
                       <span className="truncate">{item.label}</span>
+                      {item.id === 'about' && updateBadge && (
+                        <span
+                          role="img"
+                          aria-label={updateBadge.label}
+                          title={updateBadge.label}
+                          className={`ml-auto w-[6px] h-[6px] rounded-full shrink-0 ${updateBadge.dotClass}`}
+                        />
+                      )}
                     </button>
                   )
                 })}

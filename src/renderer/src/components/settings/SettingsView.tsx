@@ -32,6 +32,7 @@ import { SettingsSaveState } from './SettingsHeader'
 import { ShortcutsSettings } from './ShortcutsSettings'
 import { VaultSettings } from './VaultSettings'
 import { SettingsNav } from './SettingsNav'
+import type { PendingUpdate } from '../updates/updateNoticeUtils'
 
 interface SettingsViewProps {
   activeSection: SettingsSectionId
@@ -48,6 +49,7 @@ interface SettingsViewProps {
   prefersDark: boolean
   homeDir: string
   appVersion: string
+  pendingUpdate: PendingUpdate | null
   saveState: SettingsSaveState
   lastSavedAt: string | null
   onUpdateGeneralSettings: (patch: GeneralSettingsUpdatePatch) => void | Promise<void>
@@ -95,6 +97,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   prefersDark,
   homeDir,
   appVersion,
+  pendingUpdate,
   saveState,
   lastSavedAt,
   onUpdateGeneralSettings,
@@ -118,6 +121,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         activeSection={activeSection}
         onSelectSection={onSelectSection}
         appVersion={appVersion}
+        pendingUpdate={pendingUpdate}
       />
 
       <main className="flex-1 overflow-y-auto min-w-0 min-h-0">

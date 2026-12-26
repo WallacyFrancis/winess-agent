@@ -63,7 +63,6 @@ export const AboutSettings: React.FC<AboutSettingsProps> = ({
   const [updaterBusy, setUpdaterBusy] = useState(false)
   const [updaterActionError, setUpdaterActionError] = useState<string | null>(null)
   const copyTimerRef = useRef<number | null>(null)
-  const prevUpdaterStatusRef = useRef<UpdaterState['status'] | null>(null)
 
   const loadInfo = useCallback(async (): Promise<void> => {
     setLoading(true)
@@ -91,13 +90,6 @@ export const AboutSettings: React.FC<AboutSettingsProps> = ({
     let active = true
     const handleState = (next: UpdaterState): void => {
       if (!active) return
-      if (
-        prevUpdaterStatusRef.current === 'downloading' &&
-        next.status === 'ready'
-      ) {
-        showAboutToast('Atualização pronta para instalar')
-      }
-      prevUpdaterStatusRef.current = next.status
       setUpdaterState(next)
       if (next.status !== 'error') {
         setUpdaterActionError(null)

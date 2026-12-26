@@ -94,7 +94,7 @@ import { registerVaultIpcHandlers } from './vault/ipc'
 import { vaultService } from './vault'
 import { PrivacyService } from './privacy'
 import { AboutService } from './about'
-import { setupAutoUpdater } from './updater'
+import { setupAutoUpdater, type UpdaterService } from './updater'
 import { kanbanChangesService } from './kanban/changes'
 import { createKanbanReminderStore, KanbanReminderScheduler } from './kanban/reminders'
 import { BROWSER_PARTITION, isAllowedBrowserUrl } from '../shared/workspaceBrowser'
@@ -109,6 +109,7 @@ import {
 
 let mainWindow: BrowserWindow | null = null
 let pendingStartHidden = false
+let updaterService: UpdaterService | null = null
 
 export { getTrayIcon }
 
@@ -1779,7 +1780,7 @@ if (!gotSingleInstanceLock) {
     }
 
     createWindow({ showOnReady: !startHidden })
-    setupAutoUpdater({
+    updaterService = setupAutoUpdater({
       assertAuthorizedMainFrame,
       markQuitting: () => quitGuard.markQuitting()
     })
@@ -1817,6 +1818,7 @@ if (!gotSingleInstanceLock) {
     workspaceTerminalService.shutdownAll()
     agentScheduler.shutdown()
     kanbanReminderScheduler.shutdown()
+    updaterService?.dispose()
     agentRunner.shutdownAll()
     pluginRunRegistry.clear()
 

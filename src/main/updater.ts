@@ -4,6 +4,8 @@ import type { UpdaterActionResult, UpdaterState } from '../shared/updater'
 export const MAC_SIGNED = false
 export const RELEASES_URL = 'https://github.com/WallacyFrancis/winess-agent/releases/latest'
 export const STARTUP_CHECK_DELAY_MS = 5000
+export const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000
+const UNAVAILABLE_MESSAGE = 'Atualização automática indisponível nesta instalação.'
 
 export const UPDATER_CHANNELS = {
   getState: 'winess:updater-get-state',
@@ -48,6 +50,20 @@ export interface UpdaterLoggerLike {
   error: (...args: unknown[]) => void
 }
 
+export interface UpdaterTimers {
+  setTimeout(fn: () => void, ms: number): unknown
+  clearTimeout(handle: unknown): void
+  setInterval(fn: () => void, ms: number): unknown
+  clearInterval(handle: unknown): void
+}
+
+const NODE_TIMERS: UpdaterTimers = {
+  setTimeout: (fn, ms) => setTimeout(fn, ms),
+  clearTimeout: (handle) => clearTimeout(handle as NodeJS.Timeout),
+  setInterval: (fn, ms) => setInterval(fn, ms),
+  clearInterval: (handle) => clearInterval(handle as NodeJS.Timeout)
+}
+
 export interface UpdaterServiceDeps {
   isPackaged: boolean
   appVersion: string
@@ -60,6 +76,7 @@ export interface UpdaterServiceDeps {
   logger?: UpdaterLoggerLike
   scheduleImmediate?: (fn: () => void) => void
   now?: () => Date
+  timers?: UpdaterTimers
 }
 
 export function isManualOnlyUpdate(
@@ -98,6 +115,11 @@ export function formatUpdaterError(err: unknown): string {
 export class UpdaterService {
   private readonly deps: UpdaterServiceDeps
   private state: UpdaterState
+  /** Há uma checagem em segundo plano que não deve publicar `checking` nem `error`. */
+  private quietCheck = false
+  private startupTimer: unknown
+  private intervalTimer: unknown
+  private disposed = false
 
   constructor(deps: UpdaterServiceDeps) {
     this.deps = deps
@@ -127,11 +149,39 @@ export class UpdaterService {
     return snapshot
   }
 
+  /** Download em andamento ou concluído não pode ser rebaixado por uma checagem. */
+  private hasDownload(): boolean {
+    return this.state.status === 'downloading' || this.state.status === 'ready'
+  }
+
+  start(): void {
+    if (!this.deps.isPackaged || this.disposed || this.intervalTimer !== undefined) return
+
+    const timers = this.deps.timers ?? NODE_TIMERS
+    const run = (): void => {
+      void this.check({ silent: true })
+    }
+    this.startupTimer = timers.setTimeout(run, STARTUP_CHECK_DELAY_MS)
+    this.intervalTimer = timers.setInterval(run, UPDATE_CHECK_INTERVAL_MS)
+    for (const handle of [this.startupTimer, this.intervalTimer]) {
+      ;(handle as { unref?: () => void }).unref?.()
+    }
+  }
+
+  dispose(): void {
+    if (this.disposed) return
+    this.disposed = true
+    const timers = this.deps.timers ?? NODE_TIMERS
+    timers.clearTimeout(this.startupTimer)
+    timers.clearInterval(this.intervalTimer)
+  }
+
   private attachAutoUpdaterListeners(): void {
     const { autoUpdater, logger } = this.deps
     const now = this.deps.now ?? (() => new Date())
 
     autoUpdater.on('checking-for-update', () => {
+      if (this.quietCheck || this.hasDownload()) return
       this.setState({
         status: 'checking',
         error: undefined
@@ -139,6 +189,7 @@ export class UpdaterService {
     })
 
     autoUpdater.on('update-available', (info) => {
+      if (this.hasDownload()) return
       this.setState({
         status: 'available',
         latestVersion: info?.version || undefined,
@@ -154,6 +205,7 @@ export class UpdaterService {
     })
 
     autoUpdater.on('update-not-available', (info) => {
+      if (this.hasDownload()) return
       this.setState({
         status: 'none',
         latestVersion: info?.version || this.state.currentVersion,
@@ -194,6 +246,7 @@ export class UpdaterService {
 
     autoUpdater.on('error', (err) => {
       logger?.error('[Winess Updater] Auto-updater error:', err)
+      if (this.quietCheck) return
       this.setState({
         status: 'error',
         error: formatUpdaterError(err)
@@ -201,23 +254,39 @@ export class UpdaterService {
     })
   }
 
-  async check(): Promise<UpdaterActionResult> {
+  async check({ silent = false }: { silent?: boolean } = {}): Promise<UpdaterActionResult> {
     if (!this.deps.isPackaged) {
       return { ok: false, error: 'Indisponível em desenvolvimento.' }
     }
-    if (this.state.status === 'checking' || this.state.status === 'downloading') {
+    if (this.state.status === 'checking' || this.hasDownload() || (silent && this.disposed)) {
       return { ok: true }
     }
 
-    this.setState({ status: 'checking', error: undefined })
+    // Uma checagem manual durante a silenciosa torna o resultado visível
+    // (o electron-updater reaproveita a mesma promise).
+    this.quietCheck = silent
+    if (!silent) {
+      this.setState({ status: 'checking', error: undefined })
+    }
     try {
-      await this.deps.autoUpdater.checkForUpdates()
+      const result = await this.deps.autoUpdater.checkForUpdates()
+      // `null`: updater inativo nesta instalação, nenhum evento será emitido.
+      if (result === null && !silent) {
+        this.setState({ status: 'error', error: UNAVAILABLE_MESSAGE })
+        return { ok: false, error: UNAVAILABLE_MESSAGE }
+      }
       return { ok: true }
     } catch (err) {
       this.deps.logger?.error('[Winess Updater] checkForUpdates failed:', err)
       const message = formatUpdaterError(err)
-      this.setState({ status: 'error', error: message })
+      if (!silent && !this.hasDownload()) {
+        this.setState({ status: 'error', error: message })
+      }
       return { ok: false, error: message }
+    } finally {
+      if (silent) {
+        this.quietCheck = false
+      }
     }
   }
 
@@ -342,14 +411,7 @@ export function setupAutoUpdater(options: SetupAutoUpdaterOptions): UpdaterServi
     return service.openReleases()
   })
 
-  if (app.isPackaged) {
-    const timer = setTimeout(() => {
-      void service.check().catch((err) => {
-        log.error('[Winess Updater] Silent startup check failed:', err)
-      })
-    }, STARTUP_CHECK_DELAY_MS)
-    timer.unref?.()
-  }
+  service.start()
 
   return service
 }

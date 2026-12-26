@@ -10,6 +10,7 @@ import {
 } from '../types'
 import { ProjectQuickSwitcher } from './ProjectQuickSwitcher'
 import { WinessLogo } from './WinessLogo'
+import { getUpdateBadge, PendingUpdate } from './updates/updateNoticeUtils'
 
 export type HeaderChatContext =
   | { kind: 'free'; title: string }
@@ -60,6 +61,7 @@ interface HeaderProps {
   onOpenProjectsSection?: () => void
   isSettingsOpen?: boolean
   onOpenSettings: () => void
+  pendingUpdate?: PendingUpdate | null
 }
 
 function truncatePathMiddle(pathStr: string, maxLength = 56): string {
@@ -83,8 +85,10 @@ export const Header: React.FC<HeaderProps> = ({
   onRemoveProject,
   onOpenProjectsSection,
   isSettingsOpen = false,
-  onOpenSettings
+  onOpenSettings,
+  pendingUpdate
 }) => {
+  const updateBadge = pendingUpdate ? getUpdateBadge(pendingUpdate) : null
   const [isSwitcherOpen, setIsSwitcherOpen] = useState(false)
   const [isAgentSwitcherOpen, setIsAgentSwitcherOpen] = useState(false)
   const [isSkillSwitcherOpen, setIsSkillSwitcherOpen] = useState(false)
@@ -539,10 +543,12 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           type="button"
           onClick={onOpenSettings}
-          title="Configurações"
-          aria-label="Abrir configurações"
+          title={updateBadge ? `Configurações — ${updateBadge.label}` : 'Configurações'}
+          aria-label={
+            updateBadge ? `Abrir configurações, ${updateBadge.label}` : 'Abrir configurações'
+          }
           aria-pressed={isSettingsOpen}
-          className={`w-[28px] h-[28px] rounded-[7px] grid place-items-center transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] ${
+          className={`relative w-[28px] h-[28px] rounded-[7px] grid place-items-center transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] ${
             isSettingsOpen
               ? 'bg-[var(--sel)] text-[var(--text)]'
               : 'text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--hover)]'
@@ -557,6 +563,12 @@ export const Header: React.FC<HeaderProps> = ({
             <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
             <circle cx="12" cy="12" r="3" />
           </svg>
+          {updateBadge && (
+            <span
+              aria-hidden="true"
+              className={`absolute top-[3px] right-[3px] w-[6px] h-[6px] rounded-full ${updateBadge.dotClass}`}
+            />
+          )}
         </button>
 
         <button

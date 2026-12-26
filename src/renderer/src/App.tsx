@@ -50,6 +50,10 @@ import { SkillsSubView } from './components/skills/SkillsView'
 import { FilesSidebarFilter } from './components/files/fileUtils'
 import { PendingAttachment } from './components/shared/AttachmentComposerBar'
 import { Toast, ToastVariant } from './components/Toast'
+import { UpdateBanner } from './components/updates/UpdateBanner'
+import { getNoticeContent } from './components/updates/updateNoticeUtils'
+import { useUpdateNotice } from './components/updates/useUpdateNotice'
+import { cleanAboutError } from './components/settings/aboutUtils'
 import { resolveModelOption } from './constants/models'
 import {
   buildCardPrompt,
@@ -513,6 +517,48 @@ export const App: React.FC = () => {
     },
     []
   )
+
+  const {
+    pending: pendingUpdate,
+    dismissed: updateNoticeDismissed,
+    dismiss: dismissUpdateNotice
+  } = useUpdateNotice()
+  const [updateActionBusy, setUpdateActionBusy] = useState<boolean>(false)
+
+  const openAbout = useCallback((): void => {
+    setSettingsSection('about')
+    setSettingsOpen(true)
+  }, [])
+
+  const handleUpdateAction = useCallback(async (): Promise<void> => {
+    if (!pendingUpdate) return
+    const { action } = getNoticeContent(pendingUpdate)
+    // `ready` não reinicia direto: o botão explícito fica em Configurações → Sobre.
+    if (action === 'details') {
+      openAbout()
+      return
+    }
+
+    const fallback =
+      action === 'download'
+        ? 'Não foi possível baixar a atualização.'
+        : 'Não foi possível abrir a página de releases.'
+    const showFailure = (message: string): void =>
+      handleShowToast(message, 'error', 'Ver detalhes', openAbout)
+
+    setUpdateActionBusy(true)
+    try {
+      const { updater } = window.winessAPI
+      const result = await (action === 'download' ? updater.download() : updater.openReleases())
+      if (!result.ok) {
+        showFailure(cleanAboutError(result.error, fallback))
+      }
+    } catch (err) {
+      showFailure(cleanAboutError(err, fallback))
+    } finally {
+      setUpdateActionBusy(false)
+    }
+  }, [pendingUpdate, openAbout, handleShowToast])
 
   const updateConfigSection = useCallback(
     async <T, TPatch>(
@@ -3143,10 +3189,21 @@ export const App: React.FC = () => {
         }
       : config?.selectedModels
 
+  // Em Configurações → Sobre o próprio card já informa, sem contar como dispensa.
+  const bannerUpdate =
+    pendingUpdate && !updateNoticeDismissed && !(settingsOpen && settingsSection === 'about')
+      ? pendingUpdate
+      : null
+
   return (
     <ShortcutsProvider settings={shortcutsSettings} isRecording={isRecordingShortcut}>
-      <div className="h-screen w-screen grid grid-rows-[44px_1fr] bg-[var(--bg)] text-[var(--text)] overflow-hidden">
+      <div
+        className={`h-screen w-screen grid ${
+          bannerUpdate ? 'grid-rows-[44px_auto_1fr]' : 'grid-rows-[44px_1fr]'
+        } bg-[var(--bg)] text-[var(--text)] overflow-hidden`}
+      >
       <Header
+        pendingUpdate={pendingUpdate}
         workingDirectory={
           settingsOpen
             ? ''
@@ -3222,7 +3279,18 @@ export const App: React.FC = () => {
         }}
       />
 
+      {bannerUpdate && (
+        <UpdateBanner
+          pending={bannerUpdate}
+          busy={updateActionBusy}
+          onAction={() => void handleUpdateAction()}
+          onDismiss={dismissUpdateNotice}
+        />
+      )}
+
       <ChatWindow
+        pendingUpdate={pendingUpdate}
+        onOpenAbout={openAbout}
         sessions={sessions}
         activeSessionId={activeSessionId}
         activeSection={activeSection}
