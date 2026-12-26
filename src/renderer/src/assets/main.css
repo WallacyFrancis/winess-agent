@@ -1,0 +1,287 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --bg:#0c0c0e; --side:#111114; --panel:#0f0f12; --raise:#18181c; --hover:rgba(255,255,255,.04); --hover-strong:#1b1b20; --sel:rgba(255,255,255,.065);
+  --line:rgba(255,255,255,.065); --line-strong:rgba(255,255,255,.14); --menu:#17171b; --menuline:rgba(255,255,255,.09); --modal:#151519; --drag-card:#1d1d22;
+  --text:#e8e8ec; --muted:#8e8e98; --faint:#5d5d66;
+  --accent:#6366f1; --accent-text:#a5b4fc; --accent-soft:rgba(99,102,241,.14);
+  --accent-tint:color-mix(in srgb, var(--accent) 6%, transparent);
+  --accent-soft-hover:color-mix(in srgb, var(--accent) 22%, transparent);
+  --accent-line:color-mix(in srgb, var(--accent) 32%, transparent);
+  --accent-focus:color-mix(in srgb, var(--accent) 58%, transparent);
+  --accent-ring:color-mix(in srgb, var(--accent) 18%, transparent);
+  --bubble:#1b1b20; --code:#131317; --field:#141418; --fieldline:rgba(255,255,255,.08);
+  --switch-off:rgba(255,255,255,.08); --switch-track-off:rgba(255,255,255,.14); --knob-off:#c9c9d1;
+  --invalid:#f43f5e; --logo-stroke:#f3f1f7;
+  --red:#e5484d; --red-text:#f2a1a4; --red-soft:rgba(229,72,77,.10); --red-soft-hover:rgba(229,72,77,.18); --red-line:rgba(229,72,77,.28);
+  --green:#4ade80; --green-text:#86efac; --green-soft:rgba(34,197,94,.12); --green-line:rgba(34,197,94,.28);
+  --amber:#f5b454; --amber-text:#fcd34d; --amber-soft:rgba(245,180,84,.10); --amber-soft-hover:rgba(245,158,11,.22); --amber-line:rgba(245,158,11,.32); --amber-btn:#d97706;
+  --shadow-menu:0 16px 40px rgba(0,0,0,.55), 0 2px 6px rgba(0,0,0,.35);
+  --shadow-modal:0 24px 60px rgba(0,0,0,.65);
+  --shadow-drag:0 18px 40px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.4);
+  --shadow-drawer:-24px 0 48px rgba(0,0,0,.35);
+  --shadow-panel-drawer:0 0 50px rgba(0,0,0,.65);
+  --kb-default-swatch:rgba(255,255,255,.10); --kb-default-bg:rgba(255,255,255,.05); --kb-default-text:#e8e8ec;
+  --kb-gray-swatch:rgba(160,160,170,.4); --kb-gray-bg:rgba(255,255,255,.06); --kb-gray-text:#c4c4cc;
+  --kb-brown-swatch:rgba(161,98,7,.45); --kb-brown-bg:rgba(161,98,7,.16); --kb-brown-text:#d6a87c;
+  --kb-orange-swatch:rgba(249,115,22,.45); --kb-orange-bg:rgba(249,115,22,.14); --kb-orange-text:#fdba74;
+  --kb-yellow-swatch:rgba(234,179,8,.45); --kb-yellow-bg:rgba(234,179,8,.13); --kb-yellow-text:#e6c76e;
+  --kb-green-swatch:rgba(34,197,94,.42); --kb-green-bg:rgba(34,197,94,.12); --kb-green-text:#8fd6a5;
+  --kb-blue-swatch:rgba(59,130,246,.45); --kb-blue-bg:rgba(59,130,246,.15); --kb-blue-text:#9dbcf7;
+  --kb-purple-swatch:rgba(139,92,246,.45); --kb-purple-bg:rgba(139,92,246,.15); --kb-purple-text:#c4b5fd;
+  --kb-pink-swatch:rgba(236,72,153,.42); --kb-pink-bg:rgba(236,72,153,.14); --kb-pink-text:#f9a8d4;
+  --kb-red-swatch:rgba(229,72,77,.45); --kb-red-bg:rgba(229,72,77,.14); --kb-red-text:#f2a1a4;
+  --kb-prio-high:#fb923c;
+  --code-font: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --code-font-size: 13px;
+  --row-h: 30px;
+  --row-gap: 2px;
+}
+
+[data-density="compact"] {
+  --row-h: 26px;
+  --row-gap: 1px;
+}
+
+[data-theme=light] {
+  color-scheme: light;
+  --bg:#ffffff; --side:#f7f7f8; --panel:#fbfbfc; --raise:#f1f1f3; --hover:rgba(0,0,0,.035); --hover-strong:#e8e8ec; --sel:rgba(0,0,0,.055);
+  --line:rgba(0,0,0,.075); --line-strong:rgba(0,0,0,.16); --menu:#ffffff; --menuline:rgba(0,0,0,.1); --modal:#ffffff; --drag-card:#ffffff;
+  --text:#18181b; --muted:#6b6b75; --faint:#a1a1aa;
+  --accent:#4f46e5; --accent-text:#4f46e5; --accent-soft:rgba(79,70,229,.09);
+  --bubble:#f2f2f4; --code:#f6f6f8; --field:#ffffff; --fieldline:rgba(0,0,0,.1);
+  --switch-off:rgba(0,0,0,.12); --switch-track-off:rgba(0,0,0,.16); --knob-off:#ffffff;
+  --invalid:#e11d48; --logo-stroke:#18181b;
+  --red:#dc2626; --red-text:#b91c1c; --red-soft:rgba(220,38,38,.09); --red-soft-hover:rgba(220,38,38,.15); --red-line:rgba(220,38,38,.26);
+  --green:#16a34a; --green-text:#15803d; --green-soft:rgba(22,163,74,.10); --green-line:rgba(22,163,74,.28);
+  --amber:#b45309; --amber-text:#92400e; --amber-soft:rgba(217,119,6,.10); --amber-soft-hover:rgba(217,119,6,.18); --amber-line:rgba(217,119,6,.30); --amber-btn:#b45309;
+  --shadow-menu:0 12px 32px rgba(0,0,0,.12), 0 2px 8px rgba(0,0,0,.06);
+  --shadow-modal:0 20px 50px rgba(0,0,0,.16), 0 4px 14px rgba(0,0,0,.08);
+  --shadow-drag:0 16px 36px rgba(0,0,0,.14), 0 2px 8px rgba(0,0,0,.08);
+  --shadow-drawer:-16px 0 36px rgba(0,0,0,.10);
+  --shadow-panel-drawer:0 0 36px rgba(0,0,0,.12);
+  --kb-default-swatch:rgba(0,0,0,.10); --kb-default-bg:rgba(0,0,0,.05); --kb-default-text:#18181b;
+  --kb-gray-swatch:rgba(113,113,122,.38); --kb-gray-bg:rgba(0,0,0,.06); --kb-gray-text:#52525b;
+  --kb-brown-swatch:rgba(146,64,14,.42); --kb-brown-bg:rgba(146,64,14,.11); --kb-brown-text:#78350f;
+  --kb-orange-swatch:rgba(234,88,12,.42); --kb-orange-bg:rgba(234,88,12,.11); --kb-orange-text:#c2410c;
+  --kb-yellow-swatch:rgba(202,138,4,.45); --kb-yellow-bg:rgba(202,138,4,.13); --kb-yellow-text:#854d0e;
+  --kb-green-swatch:rgba(22,163,74,.40); --kb-green-bg:rgba(22,163,74,.11); --kb-green-text:#15803d;
+  --kb-blue-swatch:rgba(37,99,235,.40); --kb-blue-bg:rgba(37,99,235,.10); --kb-blue-text:#1d4ed8;
+  --kb-purple-swatch:rgba(124,58,237,.40); --kb-purple-bg:rgba(124,58,237,.10); --kb-purple-text:#6d28d9;
+  --kb-pink-swatch:rgba(219,39,119,.40); --kb-pink-bg:rgba(219,39,119,.10); --kb-pink-text:#be185d;
+  --kb-red-swatch:rgba(220,38,38,.40); --kb-red-bg:rgba(220,38,38,.10); --kb-red-text:#b91c1c;
+  --kb-prio-high:#c2410c;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 13.5px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+}
+
+.mono {
+  font-family: var(--code-font);
+}
+
+[data-reduce-motion="true"] *,
+[data-reduce-motion="true"] *::before,
+[data-reduce-motion="true"] *::after {
+  transition: none !important;
+  animation: none !important;
+}
+
+[data-theme=light] .composer-field {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.04);
+}
+
+/* Flat replacements for legacy utility classes */
+@layer components {
+  .glass-backdrop {
+    background-color: var(--bg);
+  }
+
+  .glass-panel {
+    background-color: var(--panel);
+    border: 1px solid var(--line);
+  }
+
+  .glass-card {
+    background-color: var(--raise);
+    border: 1px solid var(--line);
+  }
+
+  .glass-input {
+    background-color: var(--field);
+    border: 1px solid var(--fieldline);
+  }
+}
+
+/* Minimal scrollbars */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--faint);
+}
+
+/* Toast countdown animation */
+@keyframes toast-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.animate-toast-countdown {
+  transform-origin: left;
+  animation-name: toast-countdown;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+/* Sidebar accordion animation */
+.accordion-wrapper {
+  display: grid;
+  transition: grid-template-rows 200ms, opacity 200ms;
+}
+
+.accordion-wrapper.accordion-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition-timing-function: ease-out;
+}
+
+.accordion-wrapper.accordion-closed {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition-timing-function: ease-in;
+}
+
+.accordion-chevron {
+  transition: transform 200ms;
+}
+
+.accordion-chevron.accordion-open {
+  transform: rotate(180deg);
+  transition-timing-function: ease-out;
+}
+
+.accordion-chevron.accordion-closed {
+  transform: rotate(0deg);
+  transition-timing-function: ease-in;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .accordion-wrapper,
+  .accordion-chevron {
+    transition: none !important;
+  }
+}
+
+/* Kanban v2 styles */
+.emo {
+  font-family: "Noto Color Emoji", "Apple Color Emoji", sans-serif;
+  font-style: normal;
+  line-height: 1;
+}
+
+.kanban-live-dot,
+.live-dot {
+  animation: kanban-pulse 1.6s ease-in-out infinite;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent),
+    0 0 10px color-mix(in srgb, var(--accent) 60%, transparent);
+  flex: none;
+}
+
+@keyframes kanban-pulse {
+  50% {
+    box-shadow:
+      0 0 0 5px color-mix(in srgb, var(--accent) 8%, transparent),
+      0 0 4px color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kanban-live-dot,
+  .live-dot {
+    animation: none;
+  }
+}
+
+.kanban-drop-line {
+  position: relative;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+  margin-left: 4px;
+  margin-right: -1px;
+  pointer-events: none;
+}
+
+.kanban-drop-line::after {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  background: var(--bg);
+  box-sizing: border-box;
+}
+
+.kanban-col-drop-line {
+  width: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+  position: relative;
+  pointer-events: none;
+}
+
+.kanban-col-drop-line::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  background: var(--bg);
+  box-sizing: border-box;
+}
